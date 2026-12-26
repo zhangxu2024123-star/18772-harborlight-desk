@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Harborlight Studio Desk — reserve rooms, review the day, keep the light.">
+  <title>Harborlight Studio Desk</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div id="app" v-cloak>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Harborlight Studio Desk home">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-copy"><strong>HARBORLIGHT</strong><small>STUDIO DESK</small></span>
+    </a>
+    <div class="top-note"><span class="pulse-dot"></span> Reservation desk online <span class="divider"></span> Bay City · EST. 2019</div>
+    <label class="date-pod"><span>DESK DATE</span><input type="date" data-testid="date-input" v-model="date" @change="dateChanged" aria-label="Desk date"></label>
+  </header>
+
+  <main class="page">
+    <section class="hero">
+      <div>
+        <p class="eyebrow"><span>01</span> ROOMS &amp; EQUIPMENT</p>
+        <h1>Book the room.<br><em>Keep the light.</em></h1>
+        <p class="lede">Two bays, a loft and a kiln. Choose your window, put a name on it, and we’ll keep the kettle on.</p>
+      </div>
+      <div class="hero-card">
+        <div class="hero-card-top"><span>DESK CLOCK</span><b>{{ dateLabel }}</b></div>
+        <div class="hero-rule"></div>
+        <p>Reservations are held in 30-minute blocks, from <b>08:00</b> to <b>22:00</b>. Same-day changes are fine — the calendar will tell you if a bay is taken.</p>
+        <div class="hero-tags"><span>Photo</span><span>Rehearsal</span><span>Podcast</span><span>Ceramics</span></div>
+      </div>
+    </section>
+
+    <div class="desk-grid">
+      <div class="main-col">
+        <section class="panel rooms-panel" aria-labelledby="rooms-title">
+          <div class="panel-head">
+            <div><p class="eyebrow"><span>02</span> THE STUDIO</p><h2 id="rooms-title">Pick your room</h2></div>
+            <span class="panel-meta">{{ rooms.length }} spaces · half-day friendly</span>
+          </div>
+          <div class="room-grid" v-if="rooms.length">
+            <button type="button" v-for="room in rooms" :key="room.id" class="room-card" :class="{selected: form.roomId === room.id}" :style="{'--room': room.color}" :data-testid="'room-'+room.id" @click="form.roomId = room.id" :aria-pressed="form.roomId === room.id">
+              <span class="room-swatch"></span>
+              <span class="room-name">{{ room.name }}</span>
+              <span class="room-tagline">{{ room.tagline }}</span>
+              <span class="room-foot"><b>{{ money(room.hourlyRateCents) }}</b><small>/ hour</small><i>up to {{ room.capacity }} people</i></span>
+            </button>
+          </div>
+          <p v-else class="soft-empty">Lighting the room map…</p>
+        </section>
+
+        <section class="panel schedule-panel" aria-labelledby="schedule-title">
+          <div class="panel-head">
+            <div><p class="eyebrow"><span>03</span> ON THE CALENDAR</p><h2 id="schedule-title">{{ isTodayLabel }}’s bookings</h2></div>
+            <div class="legend"><span><i class="dot confirmed"></i>Confirmed</span><span><i class="dot cancelled"></i>Cancelled</span></div>
+          </div>
+          <div v-if="error" class="inline-error" role="alert" data-testid="error"><b>Couldn’t complete that.</b> {{ error }}</div>
+          <div v-if="toast" class="inline-toast" role="status" data-testid="toast">{{ toast }}</div>
+          <div class="booking-list" v-if="reservations.length">
+            <article v-for="r in reservations" :key="r.id" class="booking-row" :class="r.status.toLowerCase()" :data-testid="'reservation-'+r.id">
+              <div class="booking-time"><b>{{ r.start }}</b><span>{{ r.end }}</span></div>
+              <div class="booking-line" :style="{'--room': roomColor(r.roomId)}"></div>
+              <div class="booking-main">
+                <div class="booking-title"><h3>{{ r.guest }}</h3><span class="pill">{{ statusText(r.status) }}</span></div>
+                <p><b>{{ roomName(r.roomId) }}</b> · {{ r.partySize }} {{ r.partySize === 1 ? 'guest' : 'guests' }} <span class="id-stamp">#{{ r.code }}</span></p>
+                <p v-if="r.status === 'CANCELLED'" class="refund-note">Refunded {{ money(r.refundCents) }} · kept {{ money(r.feeCents) }} cancellation fee</p>
+              </div>
+              <div class="booking-side">
+                <span class="booking-price">{{ money(r.priceCents) }}</span>
+                <button v-if="r.status === 'CONFIRMED'" type="button" class="ghost-btn" :disabled="cancellingId === r.id" :data-testid="'cancel-'+r.id" @click="cancel(r)">{{ cancellingId === r.id ? 'Cancelling…' : 'Cancel booking' }}</button>
+              </div>
+            </article>
+          </div>
+          <div v-else class="empty-state"><span class="empty-star">✦</span><h3>The bays are quiet</h3><p>Nothing on {{ dateLabel }} yet. Start the first booking with the form on the right.</p></div>
+        </section>
+      </div>
+
+      <aside class="side-col">
+        <section class="panel booking-panel" aria-labelledby="booking-title">
+          <div class="panel-head compact"><div><p class="eyebrow"><span>04</span> NEW RESERVATION</p><h2 id="booking-title">Hold a window</h2></div></div>
+          <form @submit.prevent="book" novalidate>
+            <div class="field"><label for="room-select">Room</label><select id="room-select" data-testid="room-select" v-model="form.roomId"><option v-for="room in rooms" :key="room.id" :value="room.id">{{ room.name }} · {{ money(room.hourlyRateCents) }}/h</option></select></div>
+            <div class="field-row">
+              <div class="field"><label for="start-select">From</label><select id="start-select" data-testid="start-select" v-model="form.start"><option v-for="t in timeOptions" :key="'s'+t" :value="t">{{ t }}</option></select></div>
+              <span class="dash">→</span>
+              <div class="field"><label for="end-select">Until</label><select id="end-select" data-testid="end-select" v-model="form.end"><option v-for="t in timeOptions" :key="'e'+t" :value="t">{{ t }}</option></select></div>
+            </div>
+            <div class="field-row two">
+              <div class="field grow"><label for="guest-input">Guest name</label><input id="guest-input" data-testid="guest-input" v-model="form.guest" maxlength="80" placeholder="Who’s holding the door?" autocomplete="off"></div>
+              <div class="field party"><label for="party-input">Party</label><input id="party-input" data-testid="party-input" v-model.number="form.partySize" type="number" min="1" :max="selectedRoom ? selectedRoom.capacity : 8"></div>
+            </div>
+            <button class="primary-btn" type="submit" data-testid="book-button" :disabled="submitting || !form.roomId"><span>{{ submitting ? 'Saving your window…' : 'Reserve this window' }}</span><b>↗</b></button>
+            <p class="fineprint">Free cancellation · a 15% + €0.50 handling fee applies only when you cancel a confirmed booking. Prices in euro, billed by the half-hour.</p>
+          </form>
+        </section>
+
+        <section class="panel ledger-panel" aria-labelledby="ledger-title">
+          <div class="panel-head compact"><div><p class="eyebrow"><span>05</span> THE DAY LEDGER</p><h2 id="ledger-title">What the desk holds</h2></div></div>
+          <div class="ledger-top"><div><span>Confirmed revenue</span><b data-testid="confirmed-revenue">{{ money(summary.confirmedRevenueCents) }}</b></div><div><span>Net for the day</span><b data-testid="net-revenue">{{ money(summary.netRevenueCents) }}</b></div></div>
+          <dl class="ledger-grid">
+            <div><dt>Confirmed bookings</dt><dd data-testid="confirmed-count">{{ summary.confirmedCount }}</dd></div>
+            <div><dt>Booked time</dt><dd><span data-testid="confirmed-hours">{{ (summary.confirmedMinutes / 60).toFixed(1) }}</span> h</dd></div>
+            <div><dt>Cancelled</dt><dd data-testid="cancelled-count">{{ summary.cancelledCount }}</dd></div>
+            <div><dt>Fees kept</dt><dd data-testid="fees">{{ money(summary.cancellationFeesCents) }}</dd></div>
+            <div><dt>Refunds issued</dt><dd data-testid="refunds">{{ money(summary.refundCents) }}</dd></div>
+            <div><dt>Ledger date</dt><dd class="tiny">{{ summary.date || date }}</dd></div>
+          </dl>
+          <p class="ledger-note"><span>H</span> Every confirmed euro is a light left on. Cancelled bookings are kept separate; only the fee stays in the day.</p>
+        </section>
+      </aside>
+    </div>
+  </main>
+  <footer class="site-footer"><span>HARBORLIGHT STUDIO · 14 QUAY STREET</span><span>Vue 3.5.48 · Spring Boot 3.3.5 · made for the people who make things</span></footer>
+</div>
+<script src="/vendor/vue.global.prod.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

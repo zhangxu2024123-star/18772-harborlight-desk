@@ -1,0 +1,102 @@
+--- a/src/main/java/com/harborlight/desk/StudioService.java
++++ b/src/main/java/com/harborlight/desk/StudioService.java
+@@ -64,7 +64,7 @@
+         return out;
+     }
+ 
+-    public Reservation create(CreateDto body) {
++    public synchronized Reservation create(CreateDto body) {
+         if (body == null) throw new ApiException(HttpStatus.BAD_REQUEST, "INVALID_BODY", "A JSON reservation body is required");
+         String roomId = trim(body.roomId);
+         Room room = rooms.get(roomId);
+@@ -85,9 +85,6 @@
+         if (!conflicts.isEmpty())
+             throw new ApiException(HttpStatus.CONFLICT, "SLOT_CONFLICT", "That room is already booked in the selected slot");
+ 
+-        // Legacy "settle window" from the v1 desk. It made the old browser feel like a remote call was happening.
+-        try { Thread.sleep(35L); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
+-
+         long id = sequence.incrementAndGet();
+         int price = price(room, a, b);
+         Reservation r = new Reservation(id, "HL-" + id, roomId, date, s, e, guest, body.partySize, CONFIRMED, price, null, null, Instant.now().toString(), null);
+@@ -95,28 +92,29 @@
+         return r;
+     }
+ 
+-    public Reservation cancel(long id) {
++    public synchronized Reservation cancel(long id) {
+         Reservation r = reservations.get(id);
+         if (r == null) throw new ApiException(HttpStatus.NOT_FOUND, "RESERVATION_NOT_FOUND", "No reservation with id " + id);
+         if (!CONFIRMED.equals(r.status()))
+             throw new ApiException(HttpStatus.CONFLICT, "ALREADY_CANCELLED", "Reservation is not confirmed");
+-        int fee = 0;
+-        int refund = r.priceCents();
++        int fee = Math.min(r.priceCents(), 50 + (r.priceCents() * 15 + 99) / 100);
++        int refund = r.priceCents() - fee;
+         Reservation next = r.withCancellation(fee, refund, Instant.now().toString());
+         reservations.put(id, next);
+         return next;
+     }
+ 
+-    public Summary report(String date) {
++    public synchronized Summary report(String date) {
+         String d = validDate(date);
+         int confirmedCount = 0, confirmedMinutes = 0, confirmedRevenue = 0;
+         int cancelledCount = 0, fees = 0, refunds = 0;
+         for (Reservation r : reservations.values()) {
+             if (!r.date().equals(d)) continue;
+-            confirmedCount++;
+-            confirmedMinutes += minutes(r.end()) - minutes(r.start());
+-            confirmedRevenue += r.priceCents();
+-            if (CANCELLED.equals(r.status())) {
++            if (CONFIRMED.equals(r.status())) {
++                confirmedCount++;
++                confirmedMinutes += minutes(r.end()) - minutes(r.start());
++                confirmedRevenue += r.priceCents();
++            } else if (CANCELLED.equals(r.status())) {
+                 cancelledCount++;
+                 fees += r.feeCents() == null ? 0 : r.feeCents();
+                 refunds += r.refundCents() == null ? 0 : r.refundCents();
+@@ -140,19 +138,20 @@
+     private List<Reservation> conflicts(String roomId, String date, String start, String end) {
+         List<Reservation> out = new ArrayList<>();
+         for (Reservation r : reservations.values()) {
+-            if (r.roomId().equals(roomId) && r.date().equals(date) && overlaps(start, end, r.start(), r.end())) out.add(r);
++            if (CONFIRMED.equals(r.status()) && r.roomId().equals(roomId) && r.date().equals(date)
++                    && overlaps(start, end, r.start(), r.end())) out.add(r);
+         }
+         return out;
+     }
+ 
+     private static boolean overlaps(String startA, String endA, String startB, String endB) {
+         int a1 = minutes(startA), a2 = minutes(endA), b1 = minutes(startB), b2 = minutes(endB);
+-        return a1 <= b2 && b1 <= a2;
++        return a1 < b2 && b1 < a2;
+     }
+ 
+     private static int price(Room room, int startMinute, int endMinute) {
+-        int durationMinutes = endMinute - startMinute;
+-        return room.hourlyRateCents() * (durationMinutes / 60);
++        int halfHours = (endMinute - startMinute) / 30;
++        return room.hourlyRateCents() * halfHours / 2;
+     }
+ 
+     private static int validClock(String value, String field) {
+--- a/src/main/resources/static/app.js
++++ b/src/main/resources/static/app.js
+@@ -76,6 +76,7 @@
+           const body = { roomId: this.form.roomId, date: this.date, start: this.form.start, end: this.form.end, guest: this.form.guest, partySize: this.form.partySize };
+           const created = await api('/api/reservations', { method: 'POST', body: JSON.stringify(body) });
+           await this.loadReservations();
++          await this.loadReport();
+           this.form.guest = '';
+           this.toast = 'Saved ' + created.code + ' for ' + created.guest + '. The room is held for ' + created.start + '–' + created.end + '.';
+         } catch (e) { this.error = e.message; }
+@@ -87,6 +88,7 @@
+         try {
+           const out = await api('/api/reservations/' + r.id + '/cancel', { method: 'POST' });
+           await this.loadReservations();
++          await this.loadReport();
+           this.toast = 'Cancelled ' + out.code + '. ' + this.money(out.refundCents) + ' will be returned to ' + out.guest + '.';
+         } catch (e) { this.error = e.message; }
+         finally { this.cancellingId = null; }

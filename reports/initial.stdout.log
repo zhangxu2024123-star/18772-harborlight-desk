@@ -1,0 +1,64 @@
+PASS [API] GET /api/health -> 200 status=ok service=harborlight-desk — (200, {'status': 'ok', 'release': '1.4.0', 'service': 'harborlight-desk'})
+PASS [API] GET /api/rooms -> 3 rooms annex-a/north-loft/kiln-room with rates 4200/6800/3500 and capacities 4/8/2 — [{'id': 'annex-a', 'name': 'Annex A · Photo Bay', 'tagline': 'North light / seamless paper / 4 strobes', 'capacity': 4, 'hourlyRateCents': 4200, 'color': '#e8a45c'}, {'id': 'north-loft', 'name': 'North Loft', 'tagline': 'Top-floor daylight studio for rehearsal
+FAIL [API] seed report 2026-12-28 excludes the cancelled booking from confirmed count/minutes/revenue and returns exact ledger — {'date': '2026-12-28', 'confirmedCount': 5, 'confirmedMinutes': 420, 'confirmedRevenueCents': 33550, 'cancelledCount': 1, 'cancellationFeesCents': 313, 'refundCents': 1437, 'netRevenueCents': 33863}
+PASS [API] seed list returns five rows sorted by start time; cancelled seed row HL-1000 is retained for display — [(1000, '08:00', 'CANCELLED'), (1001, '09:00', 'CONFIRMED'), (1004, '10:00', 'CONFIRMED'), (1002, '13:00', 'CONFIRMED'), (1003, '14:00', 'CONFIRMED')]
+PASS [API] 11 validation errors remain 400 with stable error codes (date/time/hours/range/room/guest/party) — [('invalid date', 400, 'INVALID_DATE'), ('invalid half-hour alignment', 400, 'INVALID_TIME'), ('before opening', 400, 'OUTSIDE_HOURS'), ('after closing', 400, 'OUTSIDE_HOURS'), ('equal start/end', 400, 'INVALID_RANGE'), ('reversed range', 400, 'INVALID_RANGE')
+PASS [API] malformed JSON body ->400 INVALID_BODY, handled by API advice — (400, {'error': 'INVALID_BODY', 'message': 'Malformed or missing JSON reservation body', 'status': 400})
+PASS [API] all rejected validation attempts leave the date empty — []
+PASS [API] report rejects invalid date with400 INVALID_DATE — (400, {'error': 'INVALID_DATE', 'message': 'date must be YYYY-MM-DD', 'status': 400})
+PASS [API] unused date returns empty list, not seed or all-dates leakage — []
+FAIL [API] annex-a 09:00–10:30 (1.5h) prices 6300 cents, CONFIRMED, no cancel fields — (201, {'id': 1005, 'code': 'HL-1005', 'roomId': 'annex-a', 'date': '2027-01-15', 'start': '09:00', 'end': '10:30', 'guest': 'Pricing Half', 'partySize': 2, 'status': 'CONFIRMED', 'priceCents': 4200, 'feeCents': None, 'refundCents': None, 'createdAt': '2026-12-
+FAIL [API] north-loft 11:30–14:00 (2.5h) prices 17000 cents — (201, 13600)
+FAIL [API] kiln-room 08:00–08:30 (0.5h) prices 1750 cents (not zero) — (201, 0)
+PASS [API] created reservations echo normalized request fields and positive ids — [1005, 1006, 1007]
+FAIL [API] half-open slots: annex-a 10:30–11:00 directly AFTER 09:00–10:30 is accepted (201, price2100) — (409, None)
+FAIL [API] half-open slots: annex-a 08:30–09:00 directly BEFORE 09:00–10:30 is accepted (201, price2100) — (409, None)
+FAIL [API] half-open slots: kiln-room 08:30–09:00 after 08:00–08:30 is accepted — (409, None)
+PASS [API] confirmed overlap annex-a 09:30–10:00 ->409 SLOT_CONFLICT — (409, 'SLOT_CONFLICT')
+PASS [API] another 30-minute grid slot fully inside a confirmed window (10:00–10:30) ->409 SLOT_CONFLICT — (409, 'SLOT_CONFLICT')
+PASS [API] same time in a different room remains allowed (north-loft 09:00–10:00 ->201 price6800) — (201, 6800)
+PASS [API] same room/time on another date is isolated and allowed (->201) — (201, 4200)
+PASS [API] cancel fixture: annex-a 1h create ->201 price4200 — (201, 4200)
+FAIL [API] cancel annex-a €42.00: fee=50+ceil(15%)=680, refund=3520, status CANCELLED, cancelledAt set — (200, {'id': 1010, 'code': 'HL-1010', 'roomId': 'annex-a', 'date': '2027-01-16', 'start': '09:00', 'end': '10:00', 'guest': 'Cancel Me', 'partySize': 2, 'status': 'CANCELLED', 'priceCents': 4200, 'feeCents': 0, 'refundCents': 4200, 'createdAt': '2026-12-26T14:
+PASS [API] second cancel of same reservation ->409 ALREADY_CANCELLED and does not double-refund — (409, 'ALREADY_CANCELLED')
+FAIL [API] cancelled reservation releases its slot: annex-a 09:30–10:30 after cancel ->201 price4200 — (409, None)
+FAIL [API] half-hour kiln cancellation uses ceil: price1750 -> fee313, refund1437 — (201, 0, 200, (0, 0))
+PASS [API] cancel unknown id ->404 RESERVATION_NOT_FOUND — (404, 'RESERVATION_NOT_FOUND')
+FAIL [API] cancelled rows stay visible/auditable in list with CANCELLED and refund fields — [(1011, 'CANCELLED', 0), (1010, 'CANCELLED', 4200)]
+FAIL [API] day ledger after cancels/reclaim: confirmed count only paid live rows; fees 680+313, refunds 3520+1437, net = confirmed + fees — {'date': '2027-01-16', 'confirmedCount': 2, 'confirmedMinutes': 90, 'confirmedRevenueCents': 4200, 'cancelledCount': 2, 'cancellationFeesCents': 0, 'refundCents': 4200, 'netRevenueCents': 4200}
+PASS [API] fresh date ledger starts all zeros — {'date': '2027-02-01', 'confirmedCount': 0, 'confirmedMinutes': 0, 'confirmedRevenueCents': 0, 'cancelledCount': 0, 'cancellationFeesCents': 0, 'refundCents': 0, 'netRevenueCents': 0}
+FAIL [API] ledger with 2 live + 1 cancelled: confirmed count2 (not3), minutes150, revenue13100, fee313, net13413 — {'date': '2027-02-01', 'confirmedCount': 3, 'confirmedMinutes': 180, 'confirmedRevenueCents': 11000, 'cancelledCount': 1, 'cancellationFeesCents': 0, 'refundCents': 0, 'netRevenueCents': 11000}
+FAIL [API] 24 simultaneous POSTs for the same room/slot: exactly ONE accepted, other 23 get409 SLOT_CONFLICT — {'201': 15, '409': 9, 'other': []}
+FAIL [API] after the race only one confirmed row exists for 2027-03-01 (no double-booking persisted) — [(1015, 'Race Guest 01', 'CONFIRMED'), (1016, 'Race Guest 00', 'CONFIRMED'), (1017, 'Race Guest 02', 'CONFIRMED'), (1018, 'Race Guest 03', 'CONFIRMED'), (1019, 'Race Guest 06', 'CONFIRMED'), (1020, 'Race Guest 05', 'CONFIRMED'), (1021, 'Race Guest 04', 'CONFIR
+PASS [UI] Vue page boots over real Spring Boot static hosting; title and 3 room cards visible — ('Harborlight Studio Desk', 3)
+FAIL [UI] seed UI ledger reflects the corrected seed: 4 confirmed, 6.5h, €318.00 revenue, 1 cancelled, €3.13 fees, €14.37 refunds, €321.13 net — ['5', '7.0', '€335.50', '1', '€3.13', '€14.37', '€338.63']
+PASS [UI] seed list includes the cancelled row with refund note and four live cancel buttons — cancelled=1
+PASS [UI] changing desk date to 2027-04-01 reloads both list and ledger (empty state, all zeros) — ['0', '0.0', '€0.00']
+FAIL [UI] real Vue form POST north-loft 10:00–11:30 for 'UI Test Guest' shows saved toast and the new row at €102.00 — Saved HL-1030 for UI Test Guest. The room is held for 10:00–11:30.
+FAIL [UI] WITHOUT reload, after booking the Vue ledger refreshes to 1 confirmed / 1.5h / €102.00 revenue / €102.00 net — ['0', '0.0', '€0.00', '€0.00']
+FAIL [UI] real cancel click shows Cancelled toast, row becomes cancelled with €15.80 kept / €86.20 refund, no cancel button remains — {'toast': 'Cancelled HL-1030. €68.00 will be returned to UI Test Guest.', 'row': '10:00\n11:30\nUI Test Guest\nCANCELLED\n\nNorth Loft · 3 guests #HL-1030\n\nRefunded €68.00 · kept €0.00 cancellation fee\n\n€68.00'}
+FAIL [UI] WITHOUT reload, after cancel the Vue ledger refreshes to 0 confirmed / 0h / €0.00 revenue / 1 cancelled / €15.80 fees / €86.20 refunds / €15.80 net — ['0', '0.0', '€0.00', '0', '€0.00', '€0.00', '€0.00']
+PASS [UI] UI session finished with zero page errors / console errors — []
+VERIFIER_RESULT passed=False checks=21/41 failed=20 in 6.57s
+FAILED_CHECKS:
+  - API seed report 2026-12-28 excludes the cancelled booking from confirmed count/minutes/revenue and returns exact ledger :: {'date': '2026-12-28', 'confirmedCount': 5, 'confirmedMinutes': 420, 'confirmedRevenueCents': 33550, 'cancelledCount': 1, 'cancellationFeesCents': 313, 'refundCents': 1437, 'netRevenueCents': 33863}
+  - API annex-a 09:00–10:30 (1.5h) prices 6300 cents, CONFIRMED, no cancel fields :: (201, {'id': 1005, 'code': 'HL-1005', 'roomId': 'annex-a', 'date': '2027-01-15', 'start': '09:00', 'end': '10:30', 'guest': 'Pricing Half', 'partySize': 2, 'status': 'CONFIRMED', 'priceCents': 4200, 'feeCents': None, 'refundCents': None, 'createdAt': '2026-12-26T14:17:19.875535403Z', 'cancelledAt': 
+  - API north-loft 11:30–14:00 (2.5h) prices 17000 cents :: (201, 13600)
+  - API kiln-room 08:00–08:30 (0.5h) prices 1750 cents (not zero) :: (201, 0)
+  - API half-open slots: annex-a 10:30–11:00 directly AFTER 09:00–10:30 is accepted (201, price2100) :: (409, None)
+  - API half-open slots: annex-a 08:30–09:00 directly BEFORE 09:00–10:30 is accepted (201, price2100) :: (409, None)
+  - API half-open slots: kiln-room 08:30–09:00 after 08:00–08:30 is accepted :: (409, None)
+  - API cancel annex-a €42.00: fee=50+ceil(15%)=680, refund=3520, status CANCELLED, cancelledAt set :: (200, {'id': 1010, 'code': 'HL-1010', 'roomId': 'annex-a', 'date': '2027-01-16', 'start': '09:00', 'end': '10:00', 'guest': 'Cancel Me', 'partySize': 2, 'status': 'CANCELLED', 'priceCents': 4200, 'feeCents': 0, 'refundCents': 4200, 'createdAt': '2026-12-26T14:17:20.127982285Z', 'cancelledAt': '2026-
+  - API cancelled reservation releases its slot: annex-a 09:30–10:30 after cancel ->201 price4200 :: (409, None)
+  - API half-hour kiln cancellation uses ceil: price1750 -> fee313, refund1437 :: (201, 0, 200, (0, 0))
+  - API cancelled rows stay visible/auditable in list with CANCELLED and refund fields :: [(1011, 'CANCELLED', 0), (1010, 'CANCELLED', 4200)]
+  - API day ledger after cancels/reclaim: confirmed count only paid live rows; fees 680+313, refunds 3520+1437, net = confirmed + fees :: {'date': '2027-01-16', 'confirmedCount': 2, 'confirmedMinutes': 90, 'confirmedRevenueCents': 4200, 'cancelledCount': 2, 'cancellationFeesCents': 0, 'refundCents': 4200, 'netRevenueCents': 4200}
+  - API ledger with 2 live + 1 cancelled: confirmed count2 (not3), minutes150, revenue13100, fee313, net13413 :: {'date': '2027-02-01', 'confirmedCount': 3, 'confirmedMinutes': 180, 'confirmedRevenueCents': 11000, 'cancelledCount': 1, 'cancellationFeesCents': 0, 'refundCents': 0, 'netRevenueCents': 11000}
+  - API 24 simultaneous POSTs for the same room/slot: exactly ONE accepted, other 23 get409 SLOT_CONFLICT :: {'201': 15, '409': 9, 'other': []}
+  - API after the race only one confirmed row exists for 2027-03-01 (no double-booking persisted) :: [(1015, 'Race Guest 01', 'CONFIRMED'), (1016, 'Race Guest 00', 'CONFIRMED'), (1017, 'Race Guest 02', 'CONFIRMED'), (1018, 'Race Guest 03', 'CONFIRMED'), (1019, 'Race Guest 06', 'CONFIRMED'), (1020, 'Race Guest 05', 'CONFIRMED'), (1021, 'Race Guest 04', 'CONFIRMED'), (1022, 'Race Guest 08', 'CONFIRME
+  - UI seed UI ledger reflects the corrected seed: 4 confirmed, 6.5h, €318.00 revenue, 1 cancelled, €3.13 fees, €14.37 refunds, €321.13 net :: ['5', '7.0', '€335.50', '1', '€3.13', '€14.37', '€338.63']
+  - UI real Vue form POST north-loft 10:00–11:30 for 'UI Test Guest' shows saved toast and the new row at €102.00 :: Saved HL-1030 for UI Test Guest. The room is held for 10:00–11:30.
+  - UI WITHOUT reload, after booking the Vue ledger refreshes to 1 confirmed / 1.5h / €102.00 revenue / €102.00 net :: ['0', '0.0', '€0.00', '€0.00']
+  - UI real cancel click shows Cancelled toast, row becomes cancelled with €15.80 kept / €86.20 refund, no cancel button remains :: {'toast': 'Cancelled HL-1030. €68.00 will be returned to UI Test Guest.', 'row': '10:00\n11:30\nUI Test Guest\nCANCELLED\n\nNorth Loft · 3 guests #HL-1030\n\nRefunded €68.00 · kept €0.00 cancellation fee\n\n€68.00'}
+  - UI WITHOUT reload, after cancel the Vue ledger refreshes to 0 confirmed / 0h / €0.00 revenue / 1 cancelled / €15.80 fees / €86.20 refunds / €15.80 net :: ['0', '0.0', '€0.00', '0', '€0.00', '€0.00', '€0.00']
+

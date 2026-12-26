@@ -1,0 +1,13 @@
+2026-12-26T14:16:58.974Z  INFO 894178 --- [harborlight-desk] [           main] c.h.desk.HarborlightApplication          : Starting HarborlightApplication v1.4.0 using Java 17.0.21.1 with PID 894178 (/home/ops/b2_20261226/18772/variants_test/incomplete-ui/target/harborlight-desk-1.4.0.jar started by ops in /home/ops/b2_20261226/18772/variants_test/incomplete-ui)
+2026-12-26T14:16:58.979Z  INFO 894178 --- [harborlight-desk] [           main] c.h.desk.HarborlightApplication          : No active profile set, falling back to 1 default profile: "default"
+2026-12-26T14:17:00.005Z  INFO 894178 --- [harborlight-desk] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 40725 (http)
+2026-12-26T14:17:00.020Z  INFO 894178 --- [harborlight-desk] [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-12-26T14:17:00.021Z  INFO 894178 --- [harborlight-desk] [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.31]
+2026-12-26T14:17:00.066Z  INFO 894178 --- [harborlight-desk] [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-12-26T14:17:00.068Z  INFO 894178 --- [harborlight-desk] [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 1028 ms
+2026-12-26T14:17:00.185Z  INFO 894178 --- [harborlight-desk] [           main] o.s.b.a.w.s.WelcomePageHandlerMapping    : Adding welcome page: class path resource [static/index.html]
+2026-12-26T14:17:00.498Z  INFO 894178 --- [harborlight-desk] [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 40725 (http) with context path '/'
+2026-12-26T14:17:00.516Z  INFO 894178 --- [harborlight-desk] [           main] c.h.desk.HarborlightApplication          : Started HarborlightApplication in 2.039 seconds (process running for 2.666)
+2026-12-26T14:17:00.967Z  INFO 894178 --- [harborlight-desk] [io-40725-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-12-26T14:17:00.968Z  INFO 894178 --- [harborlight-desk] [io-40725-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-12-26T14:17:00.971Z  INFO 894178 --- [harborlight-desk] [io-40725-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 3 ms

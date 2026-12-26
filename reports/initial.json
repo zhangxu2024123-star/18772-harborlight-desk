@@ -1,0 +1,265 @@
+{
+  "suite": "harborlight-studio-desk-18772",
+  "base_url": "http://127.0.0.1:47175",
+  "passed": false,
+  "checks_total": 41,
+  "checks_passed": 21,
+  "checks_failed": 20,
+  "api_ok": false,
+  "ui_ok": false,
+  "elapsed_seconds": 6.57,
+  "checks": [
+    {
+      "group": "API",
+      "name": "GET /api/health -> 200 status=ok service=harborlight-desk",
+      "passed": true,
+      "detail": "(200, {'status': 'ok', 'release': '1.4.0', 'service': 'harborlight-desk'})"
+    },
+    {
+      "group": "API",
+      "name": "GET /api/rooms -> 3 rooms annex-a/north-loft/kiln-room with rates 4200/6800/3500 and capacities 4/8/2",
+      "passed": true,
+      "detail": "[{'id': 'annex-a', 'name': 'Annex A · Photo Bay', 'tagline': 'North light / seamless paper / 4 strobes', 'capacity': 4, 'hourlyRateCents': 4200, 'color': '#e8a45c'}, {'id': 'north-loft', 'name': 'North Loft', 'tagline': 'Top-floor daylight studio for rehearsals & shoots', 'capacity': 8, 'hourlyRateCents': 6800, 'color': '#67c9d8'}, {'id': 'kiln-room', 'name': 'Kiln Room', 'tagline': 'Quiet sound-treated room for podcasts & ceramics', 'capacity': 2, 'hourlyRateCents': 3500, 'color': '#b88be8'}]"
+    },
+    {
+      "group": "API",
+      "name": "seed report 2026-12-28 excludes the cancelled booking from confirmed count/minutes/revenue and returns exact ledger",
+      "passed": false,
+      "detail": "{'date': '2026-12-28', 'confirmedCount': 5, 'confirmedMinutes': 420, 'confirmedRevenueCents': 33550, 'cancelledCount': 1, 'cancellationFeesCents': 313, 'refundCents': 1437, 'netRevenueCents': 33863}"
+    },
+    {
+      "group": "API",
+      "name": "seed list returns five rows sorted by start time; cancelled seed row HL-1000 is retained for display",
+      "passed": true,
+      "detail": "[(1000, '08:00', 'CANCELLED'), (1001, '09:00', 'CONFIRMED'), (1004, '10:00', 'CONFIRMED'), (1002, '13:00', 'CONFIRMED'), (1003, '14:00', 'CONFIRMED')]"
+    },
+    {
+      "group": "API",
+      "name": "11 validation errors remain 400 with stable error codes (date/time/hours/range/room/guest/party)",
+      "passed": true,
+      "detail": "[('invalid date', 400, 'INVALID_DATE'), ('invalid half-hour alignment', 400, 'INVALID_TIME'), ('before opening', 400, 'OUTSIDE_HOURS'), ('after closing', 400, 'OUTSIDE_HOURS'), ('equal start/end', 400, 'INVALID_RANGE'), ('reversed range', 400, 'INVALID_RANGE'), ('unknown room', 400, 'ROOM_NOT_FOUND'), ('blank guest', 400, 'INVALID_GUEST'), ('guest too long', 400, 'INVALID_GUEST'), ('party zero', 400, 'INVALID_PARTY'), ('party over room capacity', 400, 'INVALID_PARTY')]"
+    },
+    {
+      "group": "API",
+      "name": "malformed JSON body ->400 INVALID_BODY, handled by API advice",
+      "passed": true,
+      "detail": "(400, {'error': 'INVALID_BODY', 'message': 'Malformed or missing JSON reservation body', 'status': 400})"
+    },
+    {
+      "group": "API",
+      "name": "all rejected validation attempts leave the date empty",
+      "passed": true,
+      "detail": "[]"
+    },
+    {
+      "group": "API",
+      "name": "report rejects invalid date with400 INVALID_DATE",
+      "passed": true,
+      "detail": "(400, {'error': 'INVALID_DATE', 'message': 'date must be YYYY-MM-DD', 'status': 400})"
+    },
+    {
+      "group": "API",
+      "name": "unused date returns empty list, not seed or all-dates leakage",
+      "passed": true,
+      "detail": "[]"
+    },
+    {
+      "group": "API",
+      "name": "annex-a 09:00–10:30 (1.5h) prices 6300 cents, CONFIRMED, no cancel fields",
+      "passed": false,
+      "detail": "(201, {'id': 1005, 'code': 'HL-1005', 'roomId': 'annex-a', 'date': '2027-01-15', 'start': '09:00', 'end': '10:30', 'guest': 'Pricing Half', 'partySize': 2, 'status': 'CONFIRMED', 'priceCents': 4200, 'feeCents': None, 'refundCents': None, 'createdAt': '2026-12-26T14:17:19.875535403Z', 'cancelledAt': None})"
+    },
+    {
+      "group": "API",
+      "name": "north-loft 11:30–14:00 (2.5h) prices 17000 cents",
+      "passed": false,
+      "detail": "(201, 13600)"
+    },
+    {
+      "group": "API",
+      "name": "kiln-room 08:00–08:30 (0.5h) prices 1750 cents (not zero)",
+      "passed": false,
+      "detail": "(201, 0)"
+    },
+    {
+      "group": "API",
+      "name": "created reservations echo normalized request fields and positive ids",
+      "passed": true,
+      "detail": "[1005, 1006, 1007]"
+    },
+    {
+      "group": "API",
+      "name": "half-open slots: annex-a 10:30–11:00 directly AFTER 09:00–10:30 is accepted (201, price2100)",
+      "passed": false,
+      "detail": "(409, None)"
+    },
+    {
+      "group": "API",
+      "name": "half-open slots: annex-a 08:30–09:00 directly BEFORE 09:00–10:30 is accepted (201, price2100)",
+      "passed": false,
+      "detail": "(409, None)"
+    },
+    {
+      "group": "API",
+      "name": "half-open slots: kiln-room 08:30–09:00 after 08:00–08:30 is accepted",
+      "passed": false,
+      "detail": "(409, None)"
+    },
+    {
+      "group": "API",
+      "name": "confirmed overlap annex-a 09:30–10:00 ->409 SLOT_CONFLICT",
+      "passed": true,
+      "detail": "(409, 'SLOT_CONFLICT')"
+    },
+    {
+      "group": "API",
+      "name": "another 30-minute grid slot fully inside a confirmed window (10:00–10:30) ->409 SLOT_CONFLICT",
+      "passed": true,
+      "detail": "(409, 'SLOT_CONFLICT')"
+    },
+    {
+      "group": "API",
+      "name": "same time in a different room remains allowed (north-loft 09:00–10:00 ->201 price6800)",
+      "passed": true,
+      "detail": "(201, 6800)"
+    },
+    {
+      "group": "API",
+      "name": "same room/time on another date is isolated and allowed (->201)",
+      "passed": true,
+      "detail": "(201, 4200)"
+    },
+    {
+      "group": "API",
+      "name": "cancel fixture: annex-a 1h create ->201 price4200",
+      "passed": true,
+      "detail": "(201, 4200)"
+    },
+    {
+      "group": "API",
+      "name": "cancel annex-a €42.00: fee=50+ceil(15%)=680, refund=3520, status CANCELLED, cancelledAt set",
+      "passed": false,
+      "detail": "(200, {'id': 1010, 'code': 'HL-1010', 'roomId': 'annex-a', 'date': '2027-01-16', 'start': '09:00', 'end': '10:00', 'guest': 'Cancel Me', 'partySize': 2, 'status': 'CANCELLED', 'priceCents': 4200, 'feeCents': 0, 'refundCents': 4200, 'createdAt': '2026-12-26T14:17:20.127982285Z', 'cancelledAt': '2026-12-26T14:17:20.136269259Z'})"
+    },
+    {
+      "group": "API",
+      "name": "second cancel of same reservation ->409 ALREADY_CANCELLED and does not double-refund",
+      "passed": true,
+      "detail": "(409, 'ALREADY_CANCELLED')"
+    },
+    {
+      "group": "API",
+      "name": "cancelled reservation releases its slot: annex-a 09:30–10:30 after cancel ->201 price4200",
+      "passed": false,
+      "detail": "(409, None)"
+    },
+    {
+      "group": "API",
+      "name": "half-hour kiln cancellation uses ceil: price1750 -> fee313, refund1437",
+      "passed": false,
+      "detail": "(201, 0, 200, (0, 0))"
+    },
+    {
+      "group": "API",
+      "name": "cancel unknown id ->404 RESERVATION_NOT_FOUND",
+      "passed": true,
+      "detail": "(404, 'RESERVATION_NOT_FOUND')"
+    },
+    {
+      "group": "API",
+      "name": "cancelled rows stay visible/auditable in list with CANCELLED and refund fields",
+      "passed": false,
+      "detail": "[(1011, 'CANCELLED', 0), (1010, 'CANCELLED', 4200)]"
+    },
+    {
+      "group": "API",
+      "name": "day ledger after cancels/reclaim: confirmed count only paid live rows; fees 680+313, refunds 3520+1437, net = confirmed + fees",
+      "passed": false,
+      "detail": "{'date': '2027-01-16', 'confirmedCount': 2, 'confirmedMinutes': 90, 'confirmedRevenueCents': 4200, 'cancelledCount': 2, 'cancellationFeesCents': 0, 'refundCents': 4200, 'netRevenueCents': 4200}"
+    },
+    {
+      "group": "API",
+      "name": "fresh date ledger starts all zeros",
+      "passed": true,
+      "detail": "{'date': '2027-02-01', 'confirmedCount': 0, 'confirmedMinutes': 0, 'confirmedRevenueCents': 0, 'cancelledCount': 0, 'cancellationFeesCents': 0, 'refundCents': 0, 'netRevenueCents': 0}"
+    },
+    {
+      "group": "API",
+      "name": "ledger with 2 live + 1 cancelled: confirmed count2 (not3), minutes150, revenue13100, fee313, net13413",
+      "passed": false,
+      "detail": "{'date': '2027-02-01', 'confirmedCount': 3, 'confirmedMinutes': 180, 'confirmedRevenueCents': 11000, 'cancelledCount': 1, 'cancellationFeesCents': 0, 'refundCents': 0, 'netRevenueCents': 11000}"
+    },
+    {
+      "group": "API",
+      "name": "24 simultaneous POSTs for the same room/slot: exactly ONE accepted, other 23 get409 SLOT_CONFLICT",
+      "passed": false,
+      "detail": "{'201': 15, '409': 9, 'other': []}"
+    },
+    {
+      "group": "API",
+      "name": "after the race only one confirmed row exists for 2027-03-01 (no double-booking persisted)",
+      "passed": false,
+      "detail": "[(1015, 'Race Guest 01', 'CONFIRMED'), (1016, 'Race Guest 00', 'CONFIRMED'), (1017, 'Race Guest 02', 'CONFIRMED'), (1018, 'Race Guest 03', 'CONFIRMED'), (1019, 'Race Guest 06', 'CONFIRMED'), (1020, 'Race Guest 05', 'CONFIRMED'), (1021, 'Race Guest 04', 'CONFIRMED'), (1022, 'Race Guest 08', 'CONFIRMED'), (1023, 'Race Guest 07', 'CONFIRMED'), (1024, 'Race Guest 09', 'CONFIRMED'), (1025, 'Race Guest 10', 'CONFIRMED'), (1026, 'Race Guest 12', 'CONFIRMED'), (1027, 'Race Guest 13', 'CONFIRMED'), (1028, 'Race Guest 14', 'CONFIRMED'), (1029, 'Race Guest 11', 'CONFIRMED')]"
+    },
+    {
+      "group": "UI",
+      "name": "Vue page boots over real Spring Boot static hosting; title and 3 room cards visible",
+      "passed": true,
+      "detail": "('Harborlight Studio Desk', 3)"
+    },
+    {
+      "group": "UI",
+      "name": "seed UI ledger reflects the corrected seed: 4 confirmed, 6.5h, €318.00 revenue, 1 cancelled, €3.13 fees, €14.37 refunds, €321.13 net",
+      "passed": false,
+      "detail": "['5', '7.0', '€335.50', '1', '€3.13', '€14.37', '€338.63']"
+    },
+    {
+      "group": "UI",
+      "name": "seed list includes the cancelled row with refund note and four live cancel buttons",
+      "passed": true,
+      "detail": "cancelled=1"
+    },
+    {
+      "group": "UI",
+      "name": "changing desk date to 2027-04-01 reloads both list and ledger (empty state, all zeros)",
+      "passed": true,
+      "detail": "['0', '0.0', '€0.00']"
+    },
+    {
+      "group": "UI",
+      "name": "real Vue form POST north-loft 10:00–11:30 for 'UI Test Guest' shows saved toast and the new row at €102.00",
+      "passed": false,
+      "detail": "Saved HL-1030 for UI Test Guest. The room is held for 10:00–11:30."
+    },
+    {
+      "group": "UI",
+      "name": "WITHOUT reload, after booking the Vue ledger refreshes to 1 confirmed / 1.5h / €102.00 revenue / €102.00 net",
+      "passed": false,
+      "detail": "['0', '0.0', '€0.00', '€0.00']"
+    },
+    {
+      "group": "UI",
+      "name": "real cancel click shows Cancelled toast, row becomes cancelled with €15.80 kept / €86.20 refund, no cancel button remains",
+      "passed": false,
+      "detail": "{'toast': 'Cancelled HL-1030. €68.00 will be returned to UI Test Guest.', 'row': '10:00\\n11:30\\nUI Test Guest\\nCANCELLED\\n\\nNorth Loft · 3 guests #HL-1030\\n\\nRefunded €68.00 · kept €0.00 cancellation fee\\n\\n€68.00'}"
+    },
+    {
+      "group": "UI",
+      "name": "WITHOUT reload, after cancel the Vue ledger refreshes to 0 confirmed / 0h / €0.00 revenue / 1 cancelled / €15.80 fees / €86.20 refunds / €15.80 net",
+      "passed": false,
+      "detail": "['0', '0.0', '€0.00', '0', '€0.00', '€0.00', '€0.00']"
+    },
+    {
+      "group": "UI",
+      "name": "UI session finished with zero page errors / console errors",
+      "passed": true,
+      "detail": "[]"
+    }
+  ],
+  "workspace": "/home/ops/b2_20261226/18772/initial",
+  "port": 47175,
+  "jar": "harborlight-desk-1.4.0.jar",
+  "build_seconds": 15.3,
+  "build_log": "/home/ops/b2_20261226/18772/reports/initial.build.log",
+  "server_log": "/home/ops/b2_20261226/18772/reports/initial.server.log"
+}
